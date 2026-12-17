@@ -103,9 +103,21 @@ public class ImageProcessingService {
         int cropWidth = original.getWidth();
         int cropHeight = original.getHeight();
         if (sourceRatio > targetRatio) {
-            cropWidth = (int) Math.round(original.getHeight() * targetRatio);
+            cropWidth = Math.max(
+                    1,
+                    Math.min(
+                            original.getWidth(),
+                            (int) Math.round(original.getHeight() * targetRatio)
+                    )
+            );
         } else {
-            cropHeight = (int) Math.round(original.getWidth() / targetRatio);
+            cropHeight = Math.max(
+                    1,
+                    Math.min(
+                            original.getHeight(),
+                            (int) Math.round(original.getWidth() / targetRatio)
+                    )
+            );
         }
 
         int x = (original.getWidth() - cropWidth) / 2;
