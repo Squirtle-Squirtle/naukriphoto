@@ -36,4 +36,13 @@ public class LocalStorageService implements StorageService {
             throw new RuntimeException("Failed to store file", e);
         }
     }
+
+    @Override
+    public void delete(String fileName) {
+        try {
+            Files.deleteIfExists(Paths.get(uploadDir).resolve(fileName));
+        } catch (Exception exception) {
+            throw new RuntimeException("Failed to delete stored file", exception);
+        }
+    }
 }

@@ -11,6 +11,14 @@ public class ImageMathService {
 
     public ConversionResponse convert(ConversionRequest req) {
 
+        if (req.getWidth() == null || req.getHeight() == null
+                || req.getWidth() <= 0 || req.getHeight() <= 0) {
+            throw new IllegalArgumentException("Width and height must be greater than zero");
+        }
+        if (req.getUnit() == null || req.getUnit().isBlank()) {
+            throw new IllegalArgumentException("A unit is required");
+        }
+
         int dpi = req.getDpi() == null ? 300 : req.getDpi();
 
         double wPx = 0, hPx = 0;

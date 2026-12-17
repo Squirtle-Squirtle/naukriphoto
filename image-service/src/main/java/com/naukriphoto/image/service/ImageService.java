@@ -8,12 +8,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ImageService {
+
+    private static final long MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
     private final ImageRepository imageRepository;
     private final StorageService storageService;
@@ -21,9 +27,11 @@ public class ImageService {
     public UploadResponse upload(MultipartFile file) {
 
         try {
+            validateImage(file);
             UUID imageId = UUID.randomUUID();
 
-            String fileName = imageId + "_" + file.getOriginalFilename();
+            String safeOriginalName = sanitizeFileName(file.getOriginalFilename());
+            String fileName = imageId + "_" + safeOriginalName;
 
             // 1. store file
             storageService.store(file, fileName);
@@ -42,7 +50,7 @@ public class ImageService {
                     .createdAt(LocalDateTime.now())
                     .build();
 
-            imageRepository.save(image);
+            imageRepository.save(Objects.requireNonNull(image));
 
             // 4. response
             return UploadResponse.builder()
@@ -50,15 +58,51 @@ public class ImageService {
                     .url(url)
                     .build();
 
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Upload failed", e);
         }
     }
 
+    private void validateImage(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Please select a non-empty image");
+        }
+        if (file.getSize() > MAX_UPLOAD_BYTES) {
+            throw new IllegalArgumentException("Image exceeds the 10 MB upload limit");
+        }
+
+        byte[] bytes = getBytes(file);
+        try {
+            if (ImageIO.read(new ByteArrayInputStream(bytes)) == null) {
+                throw new IllegalArgumentException("The file is not a readable image");
+            }
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("The file is not a readable image", exception);
+        }
+    }
+
+    private byte[] getBytes(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("Could not read the uploaded image", exception);
+        }
+    }
+
+    private String sanitizeFileName(String originalName) {
+        String name = originalName == null ? "image" : originalName;
+        String fileName = Path.of(name).getFileName().toString();
+        String safeName = fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+        return safeName.isBlank() ? "image" : safeName;
+    }
+
     public ImageMetadataResponse getMetadata(String id) {
 
-        Image image = imageRepository.findById(UUID.fromString(id))
-                .orElseThrow(() -> new RuntimeException("Image not found"));
+        Image image = imageRepository.findById(
+                        Objects.requireNonNull(UUID.fromString(id)))
+                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
 
         return ImageMetadataResponse.builder()
                 .id(image.getId().toString())

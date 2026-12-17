@@ -13,4 +13,10 @@ public class ConversionRequest {
     private String unit;    // "px", "cm", "inch"
 
     private Integer dpi;    // optional, default 300
+
+    private String format; // "jpeg" or "png"
+
+    private Integer minFileSizeKB;
+
+    private Integer maxFileSizeKB;
 }

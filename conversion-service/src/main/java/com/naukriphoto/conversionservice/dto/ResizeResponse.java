@@ -15,4 +15,8 @@ public class ResizeResponse {
     private String downloadUrl;
     private double widthInPx;
     private double heightInPx;
+    private String format;
+    private double fileSizeKB;
+    private boolean meetsRequirements;
+    private String warning;
 }

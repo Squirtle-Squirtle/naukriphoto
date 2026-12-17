@@ -8,6 +8,8 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Objects;
+
 @Component
 @RequiredArgsConstructor
 public class ImageServiceClient {
@@ -23,7 +25,7 @@ public class ImageServiceClient {
 
         ApiResponse<ImageMetadataResponse> response = restTemplate.exchange(
                 url,
-                org.springframework.http.HttpMethod.GET,
+                Objects.requireNonNull(org.springframework.http.HttpMethod.GET),
                 null,
                 new ParameterizedTypeReference<ApiResponse<ImageMetadataResponse>>() {}
         ).getBody();
